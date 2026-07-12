@@ -1,0 +1,15 @@
+{
+  "name": "pulse-group-ai-bot",
+  "version": "1.0.0",
+  "description": "AI-бот Pulse Group: Telegram + Claude API + Bitrix24 CRM",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "dotenv": "^16.4.5",
+    "node-fetch": "^3.3.2"
+  }
+}
