@@ -4,6 +4,7 @@ import { generateReply, parseModelOutput } from "./claude.js";
 import { sendMessage, setWebhook } from "./telegram.js";
 import { syncMessageToBitrix, flagForEscalation } from "./bitrix.js";
 import { getHistory, pushMessage } from "./sessions.js";
+import { handleBitrixWebhook } from "./bitrixBotRoute.js";
 
 const app = express();
 app.use(express.json());
@@ -16,15 +17,12 @@ app.get("/", (req, res) => {
 app.post("/webhook/telegram", async (req, res) => {
   // Отвечаем Telegram сразу 200, чтобы он не повторял запрос, пока мы обрабатываем
   res.sendStatus(200);
-
   try {
     const message = req.body?.message;
     if (!message || !message.text) return; // игнорируем не-текстовые апдейты (стикеры и т.п.)
-
     const chatId = message.chat.id;
     const userText = message.text;
     const userInfo = message.from;
-
     console.log(`[${chatId}] Клиент: ${userText}`);
 
     // 1. Добавляем сообщение клиента в историю и просим Claude ответить
@@ -50,6 +48,10 @@ app.post("/webhook/telegram", async (req, res) => {
     console.error("Ошибка обработки сообщения:", err);
   }
 });
+
+// Новый роут: сообщения из открытых линий Bitrix24 (Instagram Direct, WhatsApp и т.д.)
+// Лид в этом случае уже создаётся самой открытой линией Bitrix24 — мы только отвечаем.
+app.post("/webhook/bitrix", handleBitrixWebhook);
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, async () => {
