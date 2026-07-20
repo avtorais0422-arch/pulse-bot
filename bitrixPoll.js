@@ -88,6 +88,15 @@ async function pollOnce() {
     }
 
     const events = data.result?.events || data.result || [];
+
+    // ВРЕМЕННОЕ подробное логирование — покажет, доходит ли что-то от Bitrix24
+    // вообще, даже если событий пока нет. Уберём после диагностики.
+    console.log(`[Bitrix][polling] проверка... событий получено: ${events.length}`);
+    if (events.length === 0 && Math.random() < 0.1) {
+      // Раз в ~10 циклов печатаем сырой ответ целиком, чтобы свериться со структурой
+      console.log("[Bitrix][polling] сырой ответ:", JSON.stringify(data));
+    }
+
     for (const event of events) {
       await processEvent(event);
     }
