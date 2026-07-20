@@ -12,22 +12,28 @@ export async function handleBitrixWebhook(req, res) {
   res.sendStatus(200);
 
   try {
+    // ВРЕМЕННОЕ подробное логирование — покажет точную структуру входящих данных
+    console.log("[Bitrix][вебхук] сырое тело запроса:", JSON.stringify(req.body));
+
     const event = req.body.event;
     const data = req.body.data || {};
 
     if (event !== "ONIMBOTMESSAGEADD") return; // интересуют только новые сообщения
 
     const params = data.PARAMS || {};
-    if (params.CHAT_ENTITY_TYPE !== "LINES") return; // только открытые линии
+    const chatEntityType = params.CHAT_ENTITY_TYPE;
+    if (chatEntityType && chatEntityType !== "LINES") return; // только открытые линии
 
     const dialogId = params.DIALOG_ID;
     const userText = params.MESSAGE;
 
-    if (!dialogId || !userText) return;
+    if (!dialogId || !userText) {
+      console.log("[Bitrix] Не удалось извлечь dialogId/текст — см. сырое тело выше.");
+      return;
+    }
 
     console.log(`[Bitrix ${dialogId}] Клиент: ${userText}`);
 
-    // Используем тот же движок истории и тот же промпт, что и в Telegram-боте
     pushMessage(dialogId, "user", userText);
     const history = getHistory(dialogId);
     const rawReply = await generateReply(history);
@@ -40,8 +46,6 @@ export async function handleBitrixWebhook(req, res) {
 
     if (escalate) {
       console.log(`[Bitrix ${dialogId}] Эскалация: ${escalateReason}`);
-      // Лид уже существует в открытой линии — при необходимости здесь можно
-      // передать диалог оператору методом imopenlines.bot.session.transfer.
     }
   } catch (err) {
     console.error("Ошибка обработки сообщения из Bitrix24:", err);

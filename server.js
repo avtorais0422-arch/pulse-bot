@@ -4,7 +4,7 @@ import { generateReply, parseModelOutput } from "./claude.js";
 import { sendMessage, setWebhook } from "./telegram.js";
 import { syncMessageToBitrix, flagForEscalation } from "./bitrix.js";
 import { getHistory, pushMessage } from "./sessions.js";
-import { startBitrixPolling } from "./bitrixPoll.js";
+import { handleBitrixWebhook } from "./bitrixBotRoute.js";
 
 const app = express();
 app.use(express.json());
@@ -49,17 +49,17 @@ app.post("/webhook/telegram", async (req, res) => {
   }
 });
 
+// Сообщения из открытых линий Bitrix24 (Instagram Direct, WhatsApp и т.д.)
+// Лид в этом случае уже создаётся самой открытой линией Bitrix24 — мы только отвечаем.
+app.post("/webhook/bitrix", handleBitrixWebhook);
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, async () => {
   console.log(`Сервер запущен на порту ${PORT}`);
-
   // Если задан публичный адрес — автоматически регистрируем вебхук в Telegram
   if (process.env.PUBLIC_URL) {
     await setWebhook(process.env.PUBLIC_URL);
   } else {
     console.log("PUBLIC_URL не задан — зарегистрируй вебхук вручную (см. README.md)");
   }
-
-  // Запускаем опрос сообщений из открытых линий Bitrix24 (Instagram Direct и т.д.)
-  startBitrixPolling();
 });

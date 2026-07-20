@@ -1,11 +1,7 @@
 import fetch from "node-fetch";
 
-// URL вебхука с правами imbot/imopenlines/im/crm, например:
-// https://pulsgroup.bitrix24.eu/rest/1/98x92vmfi9yarfqx/
 const BITRIX_BOT_WEBHOOK_URL = process.env.BITRIX_BOT_WEBHOOK_URL;
-
-// BOT_ID выдаётся один раз при регистрации бота (см. registerBitrixBot.js)
-const BOT_ID = process.env.BITRIX_BOT_ID;
+const CLIENT_ID = process.env.BITRIX_CLIENT_ID || "pulse_group_ai_bot_client";
 
 async function callBitrix(method, params) {
   const res = await fetch(`${BITRIX_BOT_WEBHOOK_URL}${method}.json`, {
@@ -23,11 +19,11 @@ async function callBitrix(method, params) {
 /**
  * Отправляет ответ бота обратно в диалог открытой линии.
  * Bitrix24 сам доставляет сообщение клиенту в исходный канал
- * (Instagram Direct, WhatsApp и т.д.) — нам не нужно знать, откуда пришло сообщение.
+ * (Instagram Direct, WhatsApp и т.д.).
  */
 export async function sendOpenLineMessage(dialogId, text) {
   return callBitrix("imbot.message.add", {
-    BOT_ID,
+    CLIENT_ID,
     DIALOG_ID: dialogId,
     MESSAGE: text,
   });

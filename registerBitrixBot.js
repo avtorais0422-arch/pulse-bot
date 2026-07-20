@@ -1,35 +1,38 @@
-// Одноразовый скрипт регистрации чат-бота в Bitrix24 через новый API (Чат-боты 2.0).
+// Регистрация чат-бота в Bitrix24 для Открытых линий через вебхук.
 // Запускается один раз командой: node registerBitrixBot.js
+//
+// Важно: для регистрации бота через вебхук (без OAuth-приложения) Bitrix24
+// требует параметр CLIENT_ID — это просто уникальная строка-идентификатор,
+// которую мы придумываем сами, а не полноценный OAuth client id.
 
 import "dotenv/config";
 import fetch from "node-fetch";
-import crypto from "crypto";
 
 const BITRIX_BOT_WEBHOOK_URL = process.env.BITRIX_BOT_WEBHOOK_URL; // https://pulsgroup.bitrix24.eu/rest/1/98x92vmfi9yarfqx/
-
-// Придумываем секретный токен бота — им бот будет подтверждать свою личность
-// при каждом запросе (аналог пароля). Сохрани его потом в Railway Variables.
-const BOT_TOKEN = crypto.randomBytes(24).toString("hex");
+const PUBLIC_URL = process.env.PUBLIC_URL; // https://pulse-bot-production-d645.up.railway.app
 
 async function registerBot() {
-  if (!BITRIX_BOT_WEBHOOK_URL) {
-    console.error("Не задана переменная BITRIX_BOT_WEBHOOK_URL.");
+  if (!BITRIX_BOT_WEBHOOK_URL || !PUBLIC_URL) {
+    console.error("Не заданы BITRIX_BOT_WEBHOOK_URL или PUBLIC_URL в переменных окружения.");
     process.exit(1);
   }
 
-  const res = await fetch(`${BITRIX_BOT_WEBHOOK_URL}imbot.v2.Bot.register.json`, {
+  const res = await fetch(`${BITRIX_BOT_WEBHOOK_URL}imbot.register.json`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      botToken: BOT_TOKEN,
-      fields: {
-        code: "pulse_group_ai_bot",
-        properties: {
-          name: "Pulse Group AI",
-          workPosition: "AI-менеджер",
-          color: "AZURE",
-        },
-        eventMode: "fetch", // сервер сам будет опрашивать очередь событий
+      CODE: "pulse_group_ai_bot",
+      TYPE: "O", // O = бот для Открытых линий
+      CLIENT_ID: "pulse_group_ai_bot_client", // произвольный уникальный идентификатор
+      EVENT_HANDLER: `${PUBLIC_URL}/webhook/bitrix`,
+      OPENLINE: "Y",
+      PROPERTIES: {
+        NAME: "Pulse Group AI",
+        LAST_NAME: "Bot",
+        COLOR: "AZURE",
+        EMAIL: "bot@pulsegroup.ae",
+        WORK_POSITION: "AI-менеджер",
+        PERSONAL_WWW: PUBLIC_URL,
       },
     }),
   });
@@ -39,11 +42,10 @@ async function registerBot() {
 
   if (data.result) {
     console.log("\nБот зарегистрирован успешно.");
-    console.log("BOT_ID =", data.result.botId ?? data.result);
-    console.log("BOT_TOKEN =", BOT_TOKEN);
-    console.log("\nВажно: сохрани оба значения в Railway Variables:");
-    console.log("BITRIX_BOT_ID = " + (data.result.botId ?? data.result));
-    console.log("BITRIX_BOT_TOKEN = " + BOT_TOKEN);
+    console.log("BOT_ID =", data.result);
+    console.log("\nВажно: сохрани это в Railway Variables:");
+    console.log("BITRIX_BOT_ID = " + data.result);
+    console.log("BITRIX_CLIENT_ID = pulse_group_ai_bot_client");
   } else {
     console.log("\nОшибка регистрации:", data.error_description || data.error || data);
   }
